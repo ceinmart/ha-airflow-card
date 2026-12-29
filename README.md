@@ -6,6 +6,18 @@ Two Home Assistant dashboard cards in one HACS package. The Airflow Card shows v
 
 [Current release v0.1.0](https://github.com/ceinmart/ha-airflow-card/releases/tag/v0.1.0) · [All releases](https://github.com/ceinmart/ha-airflow-card/releases) · [Changelog](CHANGELOG.md)
 
+## Screenshots
+
+Both cards rendered with example device data.
+
+**Airflow Card**
+
+![Airflow Card showing a fixed vertical position and horizontal swing](docs/images/airflow-card.png)
+
+**Advanced AC Card**
+
+![Advanced AC Card showing temperature, mode, fan speed and both airflow axes](docs/images/advanced-ac-card.png)
+
 ## Install and update
 
 1. In HACS, open **Custom repositories** and add `https://github.com/ceinmart/ha-airflow-card` in the **Dashboard** category.
