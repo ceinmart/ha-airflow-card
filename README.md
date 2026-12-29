@@ -1,10 +1,10 @@
-<!-- v0.1.0 | 2026-12-29 10:51 -03:00 | Codex (ChatGPT) | ha-airflow-card | Installation and usage -->
+<!-- v0.2.0 | 2026-12-29 11:49 -03:00 | Codex (ChatGPT) | ha-airflow-card | Installation and usage -->
 
 # Airflow Card and Advanced AC Card
 
-Two Home Assistant dashboard cards in one HACS package. The Airflow Card shows vane positions and swing. The Advanced AC Card adds HVAC modes, target temperature, fan speed, presets and optional accessory controls.
+Two Home Assistant dashboard cards in one HACS package. The compact Airflow Card shows vane positions and swing. The Advanced AC Card adds HVAC modes, target temperature, fan speed, presets and optional accessory controls.
 
-[Current release v0.1.0](https://github.com/ceinmart/ha-airflow-card/releases/tag/v0.1.0) · [All releases](https://github.com/ceinmart/ha-airflow-card/releases) · [Changelog](CHANGELOG.md)
+[Current release v0.2.0](https://github.com/ceinmart/ha-airflow-card/releases/tag/v0.2.0) · [All releases](https://github.com/ceinmart/ha-airflow-card/releases) · [Changelog](CHANGELOG.md)
 
 ## Screenshots
 
@@ -46,7 +46,7 @@ ionizer: switch.living_room_ionizer
 energy_limit: select.living_room_energy_limit
 ```
 
-Configure only accessory entities you have. The optional keys `jet`, `eco`, `ai`, `light`, and `beep` accept button entities. `ionizer` and `auto_clean` accept switch entities, and `energy_limit` accepts a select. Set `collapsible: false` to keep the controls visible at all screen widths. This version supports a single temperature setpoint.
+Configure only accessory entities you have. The optional keys `jet`, `eco`, `ai`, `light`, and `beep` accept button entities. `ionizer` and `auto_clean` accept switch entities, and `energy_limit` accepts a select. Set `collapsible: false` to keep the controls visible at all screen widths. The header shows the operating mode and target temperature. In wide cards, HVAC controls and both airflow axes share one row. The controls stack as the available card width decreases. This version supports a single temperature setpoint.
 
 The cards call Home Assistant climate services directly. An IR integration can report assumed state, which the cards label as such. The controls become disabled while the configured climate entity is unavailable.
 
