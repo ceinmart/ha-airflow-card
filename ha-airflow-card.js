@@ -1,5 +1,9 @@
-// v0.3.0 | 2026-12-29 13:14 -03:00 | Codex (ChatGPT)
+// v0.3.1 | 2026-12-29 13:14 -03:00 | Codex (ChatGPT)
 // ha-airflow-card | Controles Lovelace de fluxo e climatização
+const HVAC_MODE_ICONS = {
+  cool:'mdi:snowflake', dry:'mdi:water-percent', heat:'mdi:fire',
+  fan_only:'mdi:fan', heat_cool:'mdi:sun-snowflake-variant', auto:'mdi:autorenew',
+};
 const CSS = `
 :host{display:block}
 ha-card{overflow:hidden;color:var(--primary-text-color);--accent:var(--ha-ac-accent,#5265df);--soft:color-mix(in srgb,currentColor 7%,transparent)}
@@ -25,6 +29,8 @@ h3{font-size:13px;font-weight:500;color:var(--secondary-text-color);margin:10px 
 svg{width:50%;max-width:160px;height:112px;color:var(--secondary-text-color)}
 .beam{opacity:.3}.active{color:#7888ff}
 button{color:inherit;background:var(--soft);border:0;border-radius:11px;padding:5px 10px;min-height:38px;font-weight:500;font-family:inherit;font-size:14px;cursor:pointer}
+.mode-button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.mode-button ha-icon{--mdc-icon-size:18px;flex:none}
 button[aria-pressed=true]{background:var(--accent);color:#fff}
 button:disabled{opacity:.48;cursor:default}
 button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -493,8 +499,20 @@ class AirflowCard extends HTMLElement {
       if (key !== 'preset_mode') this.marker(heading,key,current);
       const row = element('div',parent,null,'row stretch');
       const choices = key==='hvac_mode' ? options.filter(value=>value!=='off') : options;
-      choices.forEach(value=>this.button(row,this.label(value),this.label(title)+' · '+this.label(value),
-        ()=>this.set(key,value),{pressed:current===value}));
+      const display = this.config.mode_display ?? 'icon-text';
+      for (const value of choices) {
+        const label = this.label(value);
+        const icon = key === 'hvac_mode' && ['icon','icon-text'].includes(display)
+          && Object.hasOwn(HVAC_MODE_ICONS,value) ? HVAC_MODE_ICONS[value] : null;
+        const button = this.button(row,icon ? null : label,this.label(title)+' · '+label,
+          ()=>this.set(key,value),{pressed:current===value,className:icon ? 'mode-button' : undefined});
+        if (icon) {
+          const glyph = element('ha-icon',button);
+          glyph.setAttribute('icon',icon);
+          glyph.setAttribute('aria-hidden','true');
+          if (display === 'icon-text') element('span',button,label);
+        }
+      }
     }
   }
   extras(parent) {

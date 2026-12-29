@@ -1,6 +1,10 @@
-<!-- v0.3.0 | 2026-12-29 13:21 -03:00 | Codex (ChatGPT) | ha-airflow-card | Release history -->
+<!-- v0.3.1 | 2026-12-29 13:21 -03:00 | Codex (ChatGPT) | ha-airflow-card | Release history -->
 
 # Changelog
+
+## v0.3.1
+
+- Add icons and three display options for HVAC mode buttons.
 
 ## v0.3.0
 

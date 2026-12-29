@@ -1,10 +1,10 @@
-<!-- v0.3.0 | 2026-12-29 13:21 -03:00 | Codex (ChatGPT) | ha-airflow-card | Installation and usage -->
+<!-- v0.3.1 | 2026-12-29 13:21 -03:00 | Codex (ChatGPT) | ha-airflow-card | Installation and usage -->
 
 # Airflow Card and Advanced AC Card
 
 Two Home Assistant dashboard cards in one HACS package. The compact Airflow Card shows vane positions and swing. The Advanced AC Card adds HVAC modes, target temperature, fan speed, presets and optional accessory controls.
 
-[Current release v0.3.0](https://github.com/ceinmart/ha-airflow-card/releases/tag/v0.3.0) · [All releases](https://github.com/ceinmart/ha-airflow-card/releases) · [Changelog](CHANGELOG.md)
+[Current release v0.3.1](https://github.com/ceinmart/ha-airflow-card/releases/tag/v0.3.1) · [All releases](https://github.com/ceinmart/ha-airflow-card/releases) · [Changelog](CHANGELOG.md)
 
 ## Screenshots
 
@@ -41,10 +41,13 @@ type: custom:ha-advanced-ac-card
 entity: climate.living_room
 name: Living room
 collapsible: true
+mode_display: icon-text
 jet: button.living_room_jet
 ionizer: switch.living_room_ionizer
 energy_limit: select.living_room_energy_limit
 ```
+
+Set `mode_display` to `icon-text` (default), `icon`, or `text` for the HVAC mode buttons. Icon-only buttons keep their translated tooltip and accessible label.
 
 Configure only accessory entities you have. The optional keys `jet`, `eco`, `ai`, `light`, and `beep` accept button entities. `ionizer` and `auto_clean` accept switch entities, and `energy_limit` accepts a select. Set `collapsible: false` to keep the controls visible at all screen widths. The header shows the operating mode and target temperature. In wide cards, HVAC controls and both airflow axes share one row. The controls stack as the available card width decreases. This version supports a single temperature setpoint.
 
