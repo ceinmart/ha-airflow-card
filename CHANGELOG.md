@@ -1,6 +1,11 @@
-<!-- v0.2.0 | 2026-12-29 11:49 -03:00 | Codex (ChatGPT) | ha-airflow-card | Release history -->
+<!-- v0.3.0 | 2026-12-29 13:21 -03:00 | Codex (ChatGPT) | ha-airflow-card | Release history -->
 
 # Changelog
+
+## v0.3.0
+
+- Add optional per-unit manual sync, timestamps, field indicators and explicit consent for saved LG ThinQ data.
+- Prompt before using fractional targets in temperature-dependent controls.
 
 ## v0.2.0
 

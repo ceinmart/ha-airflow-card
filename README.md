@@ -1,10 +1,10 @@
-<!-- v0.2.0 | 2026-12-29 11:49 -03:00 | Codex (ChatGPT) | ha-airflow-card | Installation and usage -->
+<!-- v0.3.0 | 2026-12-29 13:21 -03:00 | Codex (ChatGPT) | ha-airflow-card | Installation and usage -->
 
 # Airflow Card and Advanced AC Card
 
 Two Home Assistant dashboard cards in one HACS package. The compact Airflow Card shows vane positions and swing. The Advanced AC Card adds HVAC modes, target temperature, fan speed, presets and optional accessory controls.
 
-[Current release v0.2.0](https://github.com/ceinmart/ha-airflow-card/releases/tag/v0.2.0) · [All releases](https://github.com/ceinmart/ha-airflow-card/releases) · [Changelog](CHANGELOG.md)
+[Current release v0.3.0](https://github.com/ceinmart/ha-airflow-card/releases/tag/v0.3.0) · [All releases](https://github.com/ceinmart/ha-airflow-card/releases) · [Changelog](CHANGELOG.md)
 
 ## Screenshots
 
@@ -53,3 +53,16 @@ The cards call Home Assistant climate services directly. An IR integration can r
 ## Release maintenance
 
 Keep the JS filename and both custom card type names stable. Update the version in the source header, README and changelog, run `node --check ha-airflow-card.js`, validate the two cards, then create the matching GitHub release with the JS file attached.
+
+## Optional manual sync (Advanced AC Card)
+
+```yaml
+type: custom:ha-advanced-ac-card
+entity: climate.living_room_ir
+sync_source: climate.living_room_smartthinq
+official_source: climate.living_room_thinq
+```
+
+Use [LG Infrared Sync](https://github.com/ceinmart/ha-lg-infrared-sync) with one IR target and one SmartThinQ climate in the same area. Omit `sync_source` to hide sync controls. The button requires an available pair and the `lg_infrared.sync_state` action. It imports state without transmitting IR. The card never schedules polling. Only map the optional official source to the same physical unit. With integration v0.2.0+, a failed request can offer to use saved official data after confirmation.
+
+The header shows import time. Green values match the last SmartThinQ import, blue matches saved official data, orange indicates an IR estimate and gray means unconfirmed. These comparisons do not guarantee the current physical state. A fractional target is kept until a temperature-dependent command. Choosing the lower integer for power or fan may send a separate temperature command first.

@@ -1,4 +1,4 @@
-// v0.2.0 | 2026-12-29 11:49 -03:00 | Codex (ChatGPT)
+// v0.3.0 | 2026-12-29 13:14 -03:00 | Codex (ChatGPT)
 // ha-airflow-card | Controles Lovelace de fluxo e climatização
 const CSS = `
 :host{display:block}
@@ -33,10 +33,40 @@ button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outli
 .switch{display:inline-flex;align-items:center;justify-content:center;gap:6px}.switch-track{display:inline-flex;width:32px;padding:3px;border-radius:16px;background:#858995}.switch-track::before{content:"";width:15px;height:15px;border-radius:50%;background:white}.switch[aria-pressed=true] .switch-track::before{margin-left:auto}
 .extras{border-top:1px solid var(--divider-color);margin:0 16px;padding:8px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center}.extras .row{flex:1 1 auto;margin:0}
 .status{color:var(--secondary-text-color);font-size:13px;margin:0;padding:0 16px 10px}.status:empty{display:none}
+dialog{border:1px solid var(--divider-color);border-radius:14px;color:var(--primary-text-color);background:var(--card-background-color,#fff);max-width:min(360px,80vw)}
+dialog::backdrop{background:rgba(0,0,0,.42)}
+dialog .row{margin-top:16px}
+ha-card{container-type:inline-size}
+.header{flex-wrap:wrap}
+.last-sync{display:block;color:var(--secondary-text-color);font-size:12px;font-weight:400;margin-top:3px}
+.sync{display:inline-flex;align-items:center;justify-content:center;gap:6px;color:var(--primary-text-color);background:color-mix(in srgb,var(--accent) 14%,transparent);font-weight:600}
+.refresh{color:var(--primary-text-color);font-size:22px;line-height:1}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-start:7px;vertical-align:middle;flex:none;box-shadow:0 0 0 1px color-mix(in srgb,currentColor 15%,transparent)}
+.official{background:#3486ef}.confirmed{background:#17ad72}.estimated{background:#f28a24}.unknown{background:#9298a5}
+.target strong .dot{vertical-align:5px}
+.legend{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;padding:0 16px 12px;color:var(--secondary-text-color);font-size:12px}
+.legend>span{display:flex;align-items:center;gap:6px}.legend .dot{margin:0}
+.sync-error{padding:10px 16px;overflow-wrap:anywhere;font-size:14px;color:var(--error-color)}
+@container(max-width: 540px){
+ .header{padding:12px;gap:7px;font-size:16px}
+ .header:has(.sync){display:grid;grid-template-columns:auto 1fr auto auto}
+ .header:has(.sync) .head-status{grid-row:2;grid-column:1/3;text-align:left;margin:0;font-size:13px}
+ .header .sync{grid-column:3;grid-row:1/3;min-height:44px;padding:6px 9px}
+ .header:has(.sync) .chevron{grid-row:1/3;grid-column:4}
+ .legend{padding-inline:10px}
+}
 @container(max-width: 800px){.main.full.with-flow{grid-template-columns:minmax(0,1fr)}}
 @container(max-width: 560px){.main{padding:10px}.axes,.main.full.with-flow .axes:has(section+section){grid-template-columns:minmax(0,1fr)}.extras{margin:0 10px}button{min-height:42px}}
 `;
 const PT = {
+  'Use LG ThinQ':'Usar LG ThinQ',Cancel:'Cancelar',
+  'Use saved data from':'Usar dados já disponíveis de',
+  'Choose a whole temperature before sending':'Escolha uma temperatura inteira antes de enviar',
+  'LG ThinQ (saved)':'LG ThinQ (dados salvos)',
+  Sync:'Sincronizar', 'Syncing…':'Sincronizando…', 'Last sync':'Última sincronização',
+  Partial:'Sincronização parcial', 'Sync failed':'Falha na sincronização',
+  'Estimated IR':'Estimado por IR',Unknown:'Desconhecido',Unconfirmed:'Sem confirmação',
+  'Matches last SmartThinQ import':'Igual à última leitura SmartThinQ',
   Airflow:'Fluxo de ar', Vertical:'Cima / baixo', Horizontal:'Esquerda / direita', Swing:'Circular',
   Stopped:'Parado', 'Turn on':'Ligar', 'Turn off':'Desligar', 'Energy limit':'Limite de energia',
   'No limit':'Sem limite', Light:'Alternar luz', Beep:'Alternar bipe', Ionizer:'Íons',
@@ -96,7 +126,9 @@ class AirflowCard extends HTMLElement {
         config[key].some(value => typeof value !== 'string') ||
         new Set(config[key]).size !== config[key].length)) throw new Error(key + ' requires unique mode strings.');
     }
+    this.offer = false;
     this.config = config;
+    this.syncError = '';
     this.signature = undefined;
     this.update();
   }
@@ -109,11 +141,154 @@ class AirflowCard extends HTMLElement {
     return (this.model.language?.startsWith('pt') && PT[key]) || key.replaceAll('_',' ');
   }
   get entity() { return this.model.states[this.config.entity]; }
+  // The configured pair is explicit: never infer a room from a display name.
+  get syncConfigured() {
+    const id = this.config.sync_source;
+    return this.full && typeof id === 'string' && /^climate\.[a-z0-9_]+$/.test(id)
+      && id !== this.config.entity;
+  }
+  canSync() {
+    if (!this.syncConfigured || !this.model.services?.lg_infrared?.sync_state) return false;
+    const {entity, sync_source:source} = this.config;
+    const live = id => {
+      const value = this.model.states[id]?.state;
+      return value && !['unknown','unavailable'].includes(value);
+    };
+    if (!live(entity) || !live(source)) return false;
+    const registry = this.model.entities;
+    const target = registry?.[entity], origin = registry?.[source];
+    if ((target?.platform && target.platform !== 'lg_infrared') ||
+        (origin?.platform && origin.platform !== 'smartthinq_sensors')) return false;
+    const area = row => row?.area_id || this.model.devices?.[row?.device_id]?.area_id;
+    const room = area(target);
+    if (room && area(origin) && room !== area(origin)) return false;
+    return true;
+  }
+  get imported() {
+    const data = this.entity?.attributes.last_smartthinq_import;
+    if (!this.syncConfigured || !data) return null;
+    return data.source === this.config.sync_source ||
+      (data.official && data.source === this.config.official_source) ? data : null;
+  }
+  marker(parent,key,value) {
+    if (!this.syncConfigured || this.offline) return;
+    const info = this.imported;
+    const matched = info?.imported?.[key] === value;
+    let kind = 'estimated', description = this.label('Estimated IR');
+    if (value == null || ['unknown','unavailable'].includes(value)) {
+      kind = 'unknown';
+      description = this.label('Unknown');
+    } else if (info?.preserved?.includes(key)) {
+      kind = 'unknown';
+      description = this.label('Unconfirmed');
+    } else if (matched) {
+      kind = info.official ? 'official' : 'confirmed';
+      description = this.label(info.official ? 'LG ThinQ (saved)' : 'Matches last SmartThinQ import');
+    }
+    const dot = element('span',parent,null,'dot '+kind);
+    dot.title = description;
+    dot.dataset.field = key;
+    dot.setAttribute('role','img');
+    dot.setAttribute('aria-label',description);
+  }
+  syncHeader(header,status) {
+    if (!this.syncConfigured) return;
+    const info = this.imported;
+    const date = new Date(info?.timestamp);
+    if (info && Number.isFinite(date.getTime())) {
+      const time = date.toLocaleString(this.model.language || undefined, {
+        day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',
+      });
+      element('small',status,(info.official || info.preserved?.length ? this.label('Partial') :
+        this.label('Last sync'))+' · '+time,'last-sync');
+    }
+    if (!this.canSync()) return;
+    const label = this.label(this.syncing ? 'Syncing…' : 'Sync');
+    const button = this.button(header,null,label,event=>{
+      event.preventDefault();
+      event.stopPropagation();
+      this.synchronize();
+    },{id:'sync',className:'sync',disabled:this.syncing});
+    element('span',button,'↻','refresh').setAttribute('aria-hidden','true');
+    element('span',button,label);
+  }
+  redraw() {
+    this.signature = null;
+    this.update();
+  }
+  get fallback() {
+    const id = this.config.official_source;
+    if (!this.syncConfigured || !id || !(this.officialSupported || this.model.services?.lg_infrared?.sync_state?.fields?.official_entity)) return null;
+    const source = this.model.states[id];
+    const platform = this.model.entities?.[id]?.platform;
+    if (!source || (platform && platform !== 'lg_thinq') ||
+        !this.entity?.attributes.hvac_modes?.includes(source.state)) return null;
+    return source;
+  }
+  showError() {
+    const box = element('div',this.card,this.syncError,'sync-error');
+    box.setAttribute('role','alert');
+    const source = this.fallback;
+    if (!this.offer || !source || this.offline) return;
+    const name = source.attributes.friendly_name || this.config.official_source;
+    const date = new Date(source.last_reported || source.last_updated);
+    const time = Number.isFinite(date.getTime()) ? ' · '+date.toLocaleString(this.model.language) : '';
+    element('div',box,this.label('Use saved data from')+' '+name+time+'?');
+    const row = element('div',box,null,'row');
+    this.button(row,this.label('Use LG ThinQ'),this.label('Use LG ThinQ'),()=>this.synchronize(true));
+    this.button(row,this.label('Cancel'),this.label('Cancel'),()=>{
+      this.offer = false;
+      this.syncError = '';
+      this.redraw();
+    });
+  }
+  async synchronize(official=false) {
+    if (this.busy || this.syncing || this.offline ||
+        (official ? !this.offer || !this.fallback : !this.canSync())) return;
+    this.offer = false;
+    const config = this.config;
+    this.syncing = true;
+    this.syncError = '';
+    this.redraw();
+    try {
+      await this.model.callService('lg_infrared','sync_state',{
+        entity_id:config.entity,source_entity:config.sync_source,
+        ...(official ? {official_entity:config.official_source} : {}),
+      });
+    } catch (error) {
+      if (this.config !== config) return;
+      this.officialSupported = false;
+      if (!official && config.official_source && !this.fallback && this.model.callWS) {
+        try {
+          const services = await this.model.callWS({type:'get_services'});
+          this.officialSupported = !!services.lg_infrared?.sync_state?.fields?.official_entity;
+        } catch { /* Keep the original failure visible. */ }
+        if (this.config !== config) return;
+      }
+      this.offer = !official && !!this.fallback;
+      this.syncError = this.label('Sync failed')+' · '+
+        (error?.message || String(error));
+    } finally {
+      this.syncing = false;
+      this.redraw();
+    }
+  }
+  legend(parent) {
+    if (!this.syncConfigured || this.offline) return;
+    const labels = {confirmed:'SmartThinQ',official:'LG ThinQ (saved)',estimated:'Estimated IR',unknown:'Unconfirmed'};
+    const legend = element('div',parent,null,'legend');
+    for (const [kind,name] of Object.entries(labels)) {
+      if (!parent.querySelector('.dot.'+kind)) continue;
+      const item = element('span',legend);
+      element('span',item,null,'dot '+kind).setAttribute('aria-hidden','true');
+      element('span',item,this.label(name));
+    }
+  }
   update() {
     if (!this.config || !this.model) return;
     const extras = optional.map(([key]) => this.model.states[this.config[key]]);
     extras.push(this.model.states[this.config.energy_limit]);
-    const signature = JSON.stringify([this.model.language,this.entity?.state,this.entity?.attributes,
+    const signature = JSON.stringify([this.canSync(),this.offer && this.fallback?.last_updated,this.model.language,this.entity?.state,this.entity?.attributes,
       extras.map(e => [e?.state,e?.attributes.options])]);
     if (this.signature === signature) return;
     this.signature = signature;
@@ -133,9 +308,11 @@ class AirflowCard extends HTMLElement {
     element('span',header,'❄','icon').setAttribute('aria-hidden','true');
     element('span',header,this.full ? name : this.config.name ?? this.label('Airflow'));
     const status = this.offline ? this.label('Unavailable') : [this.label(state),target].filter(Boolean).join(' · ');
-    element('span',header,status,'head-status'+(this.offline?' unavailable':''));
+    const statusLine = element('span',header,status,'head-status'+(this.offline?' unavailable':''));
+    this.syncHeader(header,statusLine);
     if (collapsible) element('span',header,'⌄','chevron').setAttribute('aria-hidden','true');
 
+    if (this.syncError) this.showError();
     const body = element('div',root,null,'content');
     const main = element('div',body,null,this.full?'main full':'main');
     if (this.full) this.climate(element('div',main),a,state,target);
@@ -145,7 +322,8 @@ class AirflowCard extends HTMLElement {
     if (axes.childElementCount) main.classList.add('with-flow');
     else element('span',axes,this.label('No airflow controls exposed'));
     if (this.full) this.extras(body);
-    if (a.assumed_state && !this.offline) element('p',body,this.label('Assumed state'),'status');
+    this.legend(body);
+    if (!this.syncConfigured && a.assumed_state && !this.offline) element('p',body,this.label('Assumed state'),'status');
     this.feedback = element('div',body,null,'status');
     this.feedback.setAttribute('role','status');
     if (focus) Array.from(root.querySelectorAll('button')).find(b=>b.dataset.control===focus)?.focus();
@@ -157,14 +335,48 @@ class AirflowCard extends HTMLElement {
     button.dataset.control = id;
     button.setAttribute('aria-label',title);
     if (pressed !== undefined) button.setAttribute('aria-pressed',String(pressed));
-    button.disabled = disabled || this.offline;
+    button.disabled = disabled || this.offline || !!this.syncing;
     button.addEventListener('click',run);
     return button;
   }
+  chooseTemperature(value) {
+    return new Promise(resolve=>{
+      const dialog = element('dialog',this.shadowRoot);
+      const text = this.label('Choose a whole temperature before sending');
+      dialog.setAttribute('aria-label',text);
+      element('strong',dialog,text+' ('+value+' °C)');
+      const row = element('div',dialog,null,'row stretch');
+      for (const n of [Math.floor(value),Math.ceil(value)]) {
+        this.button(row,n+' °C',n+' °C',()=>dialog.close(String(n)));
+      }
+      this.button(row,this.label('Cancel'),this.label('Cancel'),()=>dialog.close());
+      dialog.onclose = ()=>{
+        dialog.remove();
+        resolve(dialog.returnValue ? Number(dialog.returnValue) : null);
+      };
+      dialog.showModal();
+    });
+  }
   async send(domain, service, entity, data={}) {
-    if (this.busy || this.offline) return;
+    if (this.busy || this.syncing || this.offline) return;
     this.busy = true;
     try {
+      const state = this.entity;
+      const temp = state?.attributes.temperature;
+      const mode = data.hvac_mode || state?.state;
+      const needsTemp = service === 'turn_on' || (['cool','heat'].includes(mode)
+        && ['set_hvac_mode','set_fan_mode'].includes(service));
+      if (domain === 'climate' && this.syncConfigured && needsTemp &&
+          Number.isFinite(temp) && !Number.isInteger(temp)) {
+        const choice = await this.chooseTemperature(temp);
+        if (choice == null || this.entity !== state || this.config.entity !== entity) return;
+        if (service === 'set_hvac_mode') {
+          service = 'set_temperature';
+          data = {...data,temperature:choice};
+        } else if (choice !== Math.ceil(temp)) {
+          await this.model.callService('climate','set_temperature',{entity_id:entity,temperature:choice});
+        }
+      }
       await this.model.callService(domain,service,{entity_id:entity,...data});
     } catch (error) {
       this.feedback.textContent = error.message || String(error);
@@ -184,7 +396,7 @@ class AirflowCard extends HTMLElement {
     const section = element('section',parent);
     const current = a[key];
     const heading = element('h3',section,null,'axis-title');
-    element('span',heading,scope);
+    this.marker(element('span',heading,scope),key,current);
     const value = normalize(current);
     const currentLabel = {off:'Stopped',on:'Swing',swing:'Swing',left_half:'Left half',right_half:'Right half'}[value] ?? current;
     if (currentLabel) element('strong',heading,this.label(currentLabel));
@@ -259,9 +471,11 @@ class AirflowCard extends HTMLElement {
       const step = a.target_temp_step || 1;
       const adjust = (delta, symbol, title, bound) => this.button(row,symbol,this.label(title),
         ()=>this.set('temperature',Math.max(a.min_temp ?? -Infinity,Math.min(a.max_temp ?? Infinity,
-          Number((target+delta).toFixed(4))))),{disabled:bound,className:'round'});
+          this.syncConfigured && !Number.isInteger(target)
+            ? (delta < 0 ? Math.floor(target) : Math.ceil(target))
+            : Number((target+delta).toFixed(4))))),{disabled:bound,className:'round'});
       adjust(-step,'−','Decrease temperature',target<=a.min_temp);
-      element('strong',row,targetLabel);
+      this.marker(element('strong',row,targetLabel),'temperature',target);
       adjust(step,'+','Increase temperature',target>=a.max_temp);
     }
     if (a.hvac_modes?.includes('off')) {
@@ -275,7 +489,8 @@ class AirflowCard extends HTMLElement {
       ['Preset',a.preset_modes,'preset_mode',a.preset_mode],
     ]) {
       if (!Array.isArray(options) || !options.length) continue;
-      element('h3',parent,this.label(title));
+      const heading = element('h3',parent,this.label(title));
+      if (key !== 'preset_mode') this.marker(heading,key,current);
       const row = element('div',parent,null,'row stretch');
       const choices = key==='hvac_mode' ? options.filter(value=>value!=='off') : options;
       choices.forEach(value=>this.button(row,this.label(value),this.label(title)+' · '+this.label(value),
