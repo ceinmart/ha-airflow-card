@@ -1,0 +1,43 @@
+<!-- v0.1.0 | 2026-12-29 10:51 -03:00 | Codex (ChatGPT) | ha-airflow-card | Installation and usage -->
+
+# Airflow Card and Advanced AC Card
+
+Two Home Assistant dashboard cards in one HACS package. The Airflow Card shows vane positions and swing. The Advanced AC Card adds HVAC modes, target temperature, fan speed, presets and optional accessory controls.
+
+[Current release v0.1.0](https://github.com/ceinmart/ha-airflow-card/releases/tag/v0.1.0) · [All releases](https://github.com/ceinmart/ha-airflow-card/releases) · [Changelog](CHANGELOG.md)
+
+## Install and update
+
+1. In HACS, open **Custom repositories** and add `https://github.com/ceinmart/ha-airflow-card` in the **Dashboard** category.
+2. Download **Airflow Card and Advanced AC Card**. If your Lovelace resources are YAML-managed, add `/hacsfiles/ha-airflow-card/ha-airflow-card.js` as a JavaScript module.
+3. Add each card using the manual card editor. HACS offers updates when a new release is published. Keep the same card type and entity configuration when updating.
+
+## Airflow Card
+
+```yaml
+type: custom:ha-airflow-card
+entity: climate.living_room
+name: Living room airflow
+```
+
+Each axis uses the options exposed by its climate entity. Physical positions are drawn for known LG IR and SmartThinQ values. For another integration, provide its exact positional mode strings in their physical order through `vertical_positions` or `horizontal_positions`. Other available modes appear as buttons.
+
+## Advanced AC Card
+
+```yaml
+type: custom:ha-advanced-ac-card
+entity: climate.living_room
+name: Living room
+collapsible: true
+jet: button.living_room_jet
+ionizer: switch.living_room_ionizer
+energy_limit: select.living_room_energy_limit
+```
+
+Configure only accessory entities you have. The optional keys `jet`, `eco`, `ai`, `light`, and `beep` accept button entities. `ionizer` and `auto_clean` accept switch entities, and `energy_limit` accepts a select. Set `collapsible: false` to keep the controls visible at all screen widths. This version supports a single temperature setpoint.
+
+The cards call Home Assistant climate services directly. An IR integration can report assumed state, which the cards label as such. The controls become disabled while the configured climate entity is unavailable.
+
+## Release maintenance
+
+Keep the JS filename and both custom card type names stable. Update the version in the source header, README and changelog, run `node --check ha-airflow-card.js`, validate the two cards, then create the matching GitHub release with the JS file attached.
