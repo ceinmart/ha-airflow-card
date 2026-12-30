@@ -1,4 +1,4 @@
-// v0.3.1 | 2026-12-29 13:14 -03:00 | Codex (ChatGPT)
+// v0.3.2 | 2026-12-29 21:38 -03:00 | Codex (ChatGPT)
 // ha-airflow-card | Controles Lovelace de fluxo e climatização
 const HVAC_MODE_ICONS = {
   cool:'mdi:snowflake', dry:'mdi:water-percent', heat:'mdi:fire',
@@ -37,7 +37,17 @@ button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outli
 .round{border-radius:50%;width:42px;height:42px;padding:0;font-size:21px}
 .target{margin-top:0;gap:10px}.target strong{font-size:27px}.power{margin-left:auto}
 .switch{display:inline-flex;align-items:center;justify-content:center;gap:6px}.switch-track{display:inline-flex;width:32px;padding:3px;border-radius:16px;background:#858995}.switch-track::before{content:"";width:15px;height:15px;border-radius:50%;background:white}.switch[aria-pressed=true] .switch-track::before{margin-left:auto}
-.extras{border-top:1px solid var(--divider-color);margin:0 16px;padding:8px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center}.extras .row{flex:1 1 auto;margin:0}
+.extras{border-top:1px solid var(--divider-color);margin:0 16px;padding:8px 0;display:grid;gap:8px}
+.extras .row{margin:0}
+.energy-limit{border:1px solid var(--divider-color,#8886);border-radius:12px;padding:6px}
+.energy-limit h3{color:var(--primary-text-color);margin:0 0 6px}
+@media(min-width:768px){
+ .extras{display:flex;align-items:center;overflow-x:auto}
+ .extras .row{flex-wrap:nowrap;white-space:nowrap}
+ .energy-limit{display:flex;align-items:center;gap:8px;flex:none}
+ .energy-limit h3{margin:0;white-space:nowrap}
+ .extras>.accessories{flex:1 0 auto}
+}
 .status{color:var(--secondary-text-color);font-size:13px;margin:0;padding:0 16px 10px}.status:empty{display:none}
 dialog{border:1px solid var(--divider-color);border-radius:14px;color:var(--primary-text-color);background:var(--card-background-color,#fff);max-width:min(360px,80vw)}
 dialog::backdrop{background:rgba(0,0,0,.42)}
@@ -517,7 +527,7 @@ class AirflowCard extends HTMLElement {
   }
   extras(parent) {
     const footer = element('div',null,null,'extras');
-    const accessories = element('div',null,null,'row stretch');
+    const accessories = element('div',null,null,'row stretch accessories');
     for (const [key,title,domain,service] of optional) {
       const target = this.config[key];
       if (typeof target !== 'string' || !target.startsWith(domain+'.')) continue;
@@ -532,8 +542,10 @@ class AirflowCard extends HTMLElement {
     const id = this.config.energy_limit;
     const limit = this.model.states[id];
     if (typeof id === 'string' && id.startsWith('select.') && Array.isArray(limit?.attributes.options)) {
-      const energy = element('div',footer,null,'row stretch');
-      element('span',energy,this.label('Energy limit'));
+      const group = element('section',footer,null,'energy-limit');
+      group.setAttribute('aria-labelledby','energy-limit-title');
+      element('h3',group,this.label('Energy limit')).id = 'energy-limit-title';
+      const energy = element('div',group,null,'row stretch');
       for (const option of limit.attributes.options) {
         this.button(energy,option==='off'?this.label('No limit'):/^\d+$/.test(option)?option+'%':option,
           this.label('Energy limit')+' · '+option,()=>this.send('select','select_option',id,{option}),

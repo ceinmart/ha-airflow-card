@@ -1,6 +1,10 @@
-<!-- v0.3.1 | 2026-12-29 13:21 -03:00 | Codex (ChatGPT) | ha-airflow-card | Release history -->
+<!-- v0.3.2 | 2026-12-29 21:38 -03:00 | Codex (ChatGPT) | ha-airflow-card | Release history -->
 
 # Changelog
+
+## v0.3.2
+
+- Group energy limit options together and keep accessories alongside them in a single desktop row.
 
 ## v0.3.1
 

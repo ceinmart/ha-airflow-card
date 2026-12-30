@@ -1,10 +1,10 @@
-<!-- v0.3.1 | 2026-12-29 13:21 -03:00 | Codex (ChatGPT) | ha-airflow-card | Installation and usage -->
+<!-- v0.3.2 | 2026-12-29 21:38 -03:00 | Codex (ChatGPT) | ha-airflow-card | Installation and usage -->
 
 # Airflow Card and Advanced AC Card
 
 Two Home Assistant dashboard cards in one HACS package. The compact Airflow Card shows vane positions and swing. The Advanced AC Card adds HVAC modes, target temperature, fan speed, presets and optional accessory controls.
 
-[Current release v0.3.1](https://github.com/ceinmart/ha-airflow-card/releases/tag/v0.3.1) · [All releases](https://github.com/ceinmart/ha-airflow-card/releases) · [Changelog](CHANGELOG.md)
+[Current release v0.3.2](https://github.com/ceinmart/ha-airflow-card/releases/tag/v0.3.2) · [All releases](https://github.com/ceinmart/ha-airflow-card/releases) · [Changelog](CHANGELOG.md)
 
 ## Screenshots
 
